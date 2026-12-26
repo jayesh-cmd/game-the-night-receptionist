@@ -3,7 +3,10 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>The Night Receptionist</title>
     <meta name="claude:search"
         content="A short first-person psychological horror game. You work the night desk of an old hotel, check guests' papers and decide who to let in before 6 AM. Retro PS1 style, similar to document-inspection games.">
@@ -244,6 +247,17 @@
             pointer-events: auto
         }
 
+        :root:fullscreen,
+        :root:-webkit-full-screen,
+        body:fullscreen,
+        body:-webkit-full-screen {
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            padding: 0 !important;
+            margin: 0 !important
+        }
+
         body.mfs #hud,
         body.mfs #stars {
             opacity: .72
@@ -395,7 +409,7 @@
     <div id="hud" class="box" hidden></div>
     <div id="talk" class="box" hidden></div>
     <div id="therm" class="box" hidden
-        style="left:50%;top:115px;transform:translateX(-50%);text-align:center;font-size:20px;font-weight:bold;pointer-events:none;z-index:2;min-width:210px">
+        style="left:50%;top:44px;transform:translateX(-50%);text-align:center;font-size:clamp(12px,2.5vw,15px);font-weight:bold;pointer-events:none;z-index:2;padding:4px 10px;white-space:nowrap;max-width:92vw">
     </div>
     <button id="ep" hidden></button>
     <div id="cross" hidden
@@ -737,7 +751,7 @@
             const high = !!mem.anom.temp; if (!mem.temp) mem.temp = high ? (41.5 + Math.random() * 7.4).toFixed(1) : (36.3 + Math.random() * .8).toFixed(1);
             const fg = high ? "#ff3838" : "#2aff72", bg = high ? "#280404" : "#041c0b"; thermReadout(`${mem.temp}°C`, high ? "HIGH!" : "NORMAL", fg, bg); thermLedMat.color.setHex(high ? 0xff2222 : 0x22ff66);
             if (high) { tone(980, .12, .18, 0, "square"); tone(720, .18, .18, .14, "square") } else { tone(1250, .08, .12); tone(1550, .12, .12, .1) }
-            const el = $("#therm"); el.hidden = false; el.style.borderColor = fg; el.style.color = fg; el.style.background = bg + "ee"; el.textContent = `${c.couple ? mem.role + " · " : ""}TEMP: ${mem.temp}°C — ${high ? "HIGH (ANOMALY)" : "NORMAL"}`;
+            const el = $("#therm"); el.hidden = false; el.style.borderColor = fg; el.style.color = fg; el.style.background = bg + "ee"; el.textContent = `${c.couple ? mem.role + " · " : ""}${mem.temp}°C — ${high ? "HIGH!" : "NORMAL"}`;
             clearTimeout(measureTemp.t); measureTemp.t = setTimeout(() => el.hidden = true, 3500); computer(`TEMP ${mem.temp}C\n${high ? "HIGH" : "NORMAL"}`)
         }
         function aimMember(pt) { if (!G || !G.ready) return null; const c = G.q[G.i]; ray.setFromCamera(pt || { x: 0, y: 0 }, cam); const h = ray.intersectObjects(c.members.map(m => m.mesh), true)[0]; if (!h || h.distance > 8) return null; let cur = h.object; while (cur && !cur.userData.member) cur = cur.parent; return cur ? cur.userData.member : c.members[0] }
@@ -803,6 +817,7 @@
             typeScreen(h, [t, `Correct calls: ${G.log.filter(x => x.right).length} of ${G.log.length}`], [["Restart", start], ["Quit", menu]])
         }
         function start() {
+            if (isCoarse && !(document.fullscreenElement || document.webkitFullscreenElement)) tryNativeFs();
             audio(); stopVoices(); warmAssets(); handKey.visible = false; resetKeys(); tvVid.muted = false; tvVid.play().catch(() => { }); if (G && G.p) sc.remove(G.p); ghost.visible = sh.visible = false; hold(null); setDoorBtn(false); cam.position.set(0, 1.72, 1.65); yaw = 0; pit = -.18; ren.shadowMap.needsUpdate = true;
             const isBad = mix([1, 1, 1, 1, 0, 0, 0, 0]), nCouples = Math.random() < .5 ? 1 : 2, coupleSlots = new Set(mix([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, nCouples));
             const males = mix(CAST.slice(0, 6)), females = mix(CAST.slice(6, 12)); let mi = 0, fi = 0, si = 0;
@@ -859,21 +874,41 @@
         for (const [t, f] of [["F Use tool", () => scan()], ["3 Give key", () => decide(true)], ["4 Send away", () => decide(false)], ["H Controls", () => togglePause()]]) { const b = document.createElement("button"); b.textContent = t; b.onclick = f; $("#bar").append(b) }
         cv.onpointerdown = e => { if (!playing()) return; if (locked()) { if (!$("#xr").hidden) { closeScan(); return } ray.setFromCamera({ x: 0, y: 0 }, cam); const h = ray.intersectObjects(hit)[0]; if (h && h.distance < 1.55) { const k = h.object.userData.k; if (k == "doorBtn") return openHotelDoor(); if (k == "bell") return ringSend(); if (k == "keybox") return keyboxGive(); if (k == "phone") return answerPhone() } if (held) scan(); return } if (lookId === null) { lookId = e.pointerId; down = [e.clientX, e.clientY]; moved = 0; cv.setPointerCapture(e.pointerId) } };
         onmousemove = e => { if (locked() && $("#xr").hidden && playing()) look2(e.movementX, e.movementY) };
-        cv.onpointermove = e => { if (e.pointerId !== lookId || !down || locked() || !playing()) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); e.pointerType == "touch" ? look2(dx * 1.25, dy * 1.05) : look2(dx * 1.5, dy * 1.2) };
+        cv.onpointermove = e => { if (e.pointerId !== lookId || !down || locked() || !playing()) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); e.pointerType == "touch" ? look2(dx * 3.0, dy * 2.2) : look2(dx * 1.5, dy * 1.2) };
         cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId !== lookId) return; lookId = null; const tap = down && moved < 18; down = null; if (e.type === "pointercancel" || !tap || !playing()) return; const pt = { x: e.clientX / cv.clientWidth * 2 - 1, y: 1 - e.clientHeight / cv.clientHeight * 2 }; ray.setFromCamera(pt, cam); const h = ray.intersectObjects(hit)[0]; if (h && h.object.userData.k == "bell") ringSend(); else if (h && h.object.userData.k == "keybox") keyboxGive(); else if (h && h.object.userData.k == "phone") answerPhone(); else if (h && h.object.userData.k == "doorBtn" && h.distance < 2.8) openHotelDoor(); else if (h && h.object.userData.k && TOOLS[h.object.userData.k] && held !== h.object.userData.k) hold(h.object.userData.k); else { if (held && G.ready && scan(pt)) return; if (e.pointerType == "mouse") lockPtr() } };
         function size() { const w = cv.clientWidth, h = cv.clientHeight; ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse() ? 1.15 : 1.5)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 80 : 66; cam.updateProjectionMatrix() } addEventListener("resize", size); size();
         const fsBtn = $("#fs"), fsEnter = '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>', fsExit = '<svg viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
-        const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || document.body.classList.contains("mfs"));
+        const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+        const isFs = () => !!(getFsEl() || document.body.classList.contains("mfs"));
         const syncFs = () => { fsBtn.innerHTML = isFs() ? fsExit : fsEnter; size() };
+        function tryNativeFs(onFail) {
+            for (const el of [document.documentElement, document.body]) {
+                const r = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen);
+                if (r) {
+                    try {
+                        let p; try { p = r.call(el, { navigationUI: "hide" }) } catch (e2) { p = r.call(el) }
+                        Promise.resolve(p).then(() => { if (isCoarse && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => { }); syncFs() }).catch(() => { if (onFail) onFail() });
+                        return true
+                    } catch (e) { }
+                }
+            }
+            if (onFail) onFail(); return false
+        }
         fsBtn.onclick = () => {
-            const d = document, el = d.documentElement;
-            if (d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement) {
-                const ex = d.exitFullscreen || d.webkitExitFullscreen || d.mozCancelFullScreen || d.msExitFullscreen;
-                if (ex) Promise.resolve(ex.call(d)).catch(() => { });
+            if (getFsEl()) {
+                const ex = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+                if (ex) Promise.resolve(ex.call(document)).catch(() => { });
+                document.body.classList.remove("mfs");
             } else {
-                const r = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-                if (r) { Promise.resolve(r.call(el)).catch(() => { document.body.classList.toggle("mfs"); window.scrollTo(0, 1); syncFs() }) }
-                else { document.body.classList.toggle("mfs"); window.scrollTo(0, 1); if (coarse() && !fsBtn.dataset.ios) { fsBtn.dataset.ios = 1; say("For true fullscreen on iPhone, tap Share → Add to Home Screen.") } syncFs() }
+                const fb = () => {
+                    document.body.classList.toggle("mfs"); window.scrollTo(0, 1); syncFs();
+                    if (isCoarse && document.body.classList.contains("mfs") && !fsBtn.dataset.ios) {
+                        fsBtn.dataset.ios = 1;
+                        const t = $("#talk"); t.style.zIndex = 9;
+                        say("On iPhone, Safari blocks browser fullscreen — use Share ↑ → Add to Home Screen for true fullscreen.");
+                    }
+                };
+                if (!tryNativeFs(fb)) { }
             }
             fsBtn.blur()
         };
