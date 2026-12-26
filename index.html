@@ -457,14 +457,9 @@
         let sens = 1, vol = .5, AC, master, unlockedAt = 0, G = null;
         /* audio */
         function audio() {
-            const onRun = () => { if (typeof winPlay !== "undefined") winPlay.unlock(); if (typeof twPlay !== "undefined") twPlay.unlock() };
-            if (AC) { if (AC.state !== "running") unlockedAt = performance.now(); AC.resume().then(onRun).catch(() => { }); return }
-            unlockedAt = performance.now(); const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-            AC = new Ctx(); master = AC.createGain(); master.gain.value = vol; master.connect(AC.destination);
-            try { const s0 = AC.createBufferSource(); s0.buffer = AC.createBuffer(1, 1, 22050); s0.connect(AC.destination); s0.start(0) } catch (e) { }
+            if (AC) { if (AC.state !== "running") unlockedAt = performance.now(); AC.resume(); return } unlockedAt = performance.now(); AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = vol; master.connect(AC.destination);
             const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = Math.random() * 2 - 1;
-            const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; s.loop = true; f.type = "lowpass"; f.frequency.value = 1400; g.gain.value = .1; s.connect(f).connect(g).connect(master); s.start(); tone(52, 1e5, .05);
-            AC.resume().then(onRun).catch(() => { }); onRun()
+            const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; s.loop = true; f.type = "lowpass"; f.frequency.value = 1400; g.gain.value = .1; s.connect(f).connect(g).connect(master); s.start(); tone(52, 1e5, .05)
         }
         function tone(hz, len, v = .2, at = 0, type = "sine", pan = 0) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); let n = o.connect(g); if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; n = n.connect(p) } n.connect(master); o.start(t); o.stop(t + len) }
         let bellBounce = 0, phoneLift = 0;
@@ -573,31 +568,12 @@
         const flickerSfx = new Audio("tv.mp3"); flickerSfx.loop = true; flickerSfx.preload = "metadata";
         const winSfx = new Audio("samuelfjohanns-wondercue-111933.mp3"); winSfx.preload = "auto";
         const twSfx = new Audio("freesound_community-035385_long-sound-typewriter-76388.mp3"); twSfx.loop = true; twSfx.preload = "auto";
-        function makeBufSfx(url, lp, fb) {
-            let bytes = null, buf = null, decing = false, src = null, g = null, want = false, mul = 1, off = 0, t0 = 0;
-            fetch(url).then(r => r.arrayBuffer()).then(b => { bytes = b; dec() }).catch(() => { });
-            const dec = () => { if (!AC || !bytes || buf || decing) return; decing = true; AC.decodeAudioData(bytes.slice(0), b => { buf = b; decing = false; if (want) run() }, () => { decing = false }) };
-            const run = () => {
-                if (src || !want) return;
-                if (buf && AC && AC.state === "running") { if (!fb.paused) { if (!off && fb.currentTime > 0) off = fb.currentTime; fb.pause(); fb.currentTime = 0 } g = AC.createGain(); g.gain.value = mul; g.connect(master); const cs = AC.createBufferSource(); cs.buffer = buf; cs.loop = lp; cs.connect(g); src = cs; const so = buf.duration ? (off % buf.duration) : 0; cs.start(0, so); t0 = AC.currentTime - so; cs.onended = () => { if (src === cs) src = null } }
-                else { fb.loop = lp; fb.volume = Math.max(0, Math.min(1, vol * mul)); if (fb.paused) fb.play().catch(() => { }) }
-            };
-            return {
-                unlock: () => { dec(); if (want) run() },
-                setLoop: v => { lp = v; if (src) src.loop = v; fb.loop = v },
-                setVol: m => { mul = m; if (g && AC) g.gain.value = m; fb.volume = Math.max(0, Math.min(1, vol * m)) },
-                start: (m = 1) => { want = true; mul = m; dec(); run() },
-                pause: () => { want = false; if (src && AC) { off = AC.currentTime - t0; try { src.stop() } catch (e) { } src = null } if (!fb.paused) fb.pause() },
-                stop: () => { want = false; off = 0; if (src) { try { src.stop() } catch (e) { } src = null } fb.pause(); fb.currentTime = 0 }
-            }
-        }
-        const winPlay = makeBufSfx("samuelfjohanns-wondercue-111933.mp3", true, winSfx), twPlay = makeBufSfx("freesound_community-035385_long-sound-typewriter-76388.mp3", true, twSfx);
         const walkSteps = new Audio("freesound_community-footsteps-in-a-hallway-47842.mp3"), guestSteps = new Audio("freesound_community-footsteps-in-a-hallway-47842.mp3");
         walkSteps.loop = guestSteps.loop = true; walkSteps.preload = guestSteps.preload = "metadata";
         const syncSfx = (a, on, v) => { if (on) { a.volume = Math.max(0, Math.min(1, v)); if (a.paused) a.play().catch(() => { }) } else if (!a.paused) { a.pause(); a.currentTime = 0 } };
         Object.values(SFX).forEach(a => a.preload = "metadata");
         let warmDone = false; const warmAssets = () => { if (warmDone) return; warmDone = true; tvVid.preload = "auto"; tvVid.play().catch(() => { });[...Object.values(SFX), flickerSfx, walkSteps, guestSteps].forEach(a => { a.preload = "auto"; try { a.load() } catch (e) { } }) };
-        function stopVoices() { Object.values(SFX).forEach(a => { a.pause(); a.currentTime = 0 }); for (const a of [flickerSfx, walkSteps, guestSteps]) { a.pause(); a.currentTime = 0 } winPlay.stop(); twPlay.stop() }
+        function stopVoices() { Object.values(SFX).forEach(a => { a.pause(); a.currentTime = 0 }); for (const a of [flickerSfx, winSfx, twSfx, walkSteps, guestSteps]) { a.pause(); a.currentTime = 0 } }
         function voice(bad, fem) { stopVoices(); const a = bad ? (fem ? SFX.anomF : SFX.anomM) : (fem ? SFX.humF : SFX.humM); a.volume = Math.min(1, vol * 1.6); a.play().catch(() => { }) }
         const kb = new THREE.Group(); kb.position.set(-1.12, 1.048, .44); kb.rotation.y = .35; sc.add(kb);
         box(.46, .024, .17, 0x77705c, 0, .012, 0, kb); box(.42, .006, .135, 0x2a2720, 0, .024, 0, kb);
@@ -824,19 +800,19 @@
         }
         function gone() { sc.remove(G.p); G.p = null; G.exitMembers = null; G.open = false; G.exit = 0; G.i++; if (G.stars <= 0) return end("humans"); if (G.i >= 8) return end(); if (!G.log[G.i - 1].right && G.i >= 4) knock(-.55); next() }
         let typeId = 0, twWant = false;
-        const setTwAudio = on => { twWant = on; if (on) twPlay.start(1.4); else twPlay.pause() };
-        function screen(html, btns) { typeId++; twPlay.stop(); twWant = false; const s = $("#screen"); s.hidden = false; s.innerHTML = `<div class="card">${html}</div>`; btns.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = f; s.firstChild.append(b) }) }
+        const setTwAudio = on => { twWant = on; twSfx.volume = Math.min(1, vol * 1.4); if (on) { if (twSfx.paused) twSfx.play().catch(() => { }) } else twSfx.pause() };
+        function screen(html, btns) { typeId++; setTwAudio(false); const s = $("#screen"); s.hidden = false; s.innerHTML = `<div class="card">${html}</div>`; btns.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = f; s.firstChild.append(b) }) }
         function typeScreen(h, lines, btns) {
             const id = ++typeId, s = $("#screen"); s.hidden = false; s.innerHTML = `<div class="card"><h1 style="min-height:1.15em"></h1></div>`; const card = s.firstChild, els = [card.firstChild]; lines.forEach(() => { const p = document.createElement("p"); p.style.cssText = "text-align:center;min-height:1.4em;white-space:pre-line"; card.append(p); els.push(p) });
-            const bar = document.createElement("div"); bar.style.cssText = "opacity:.25;transition:opacity .35s"; btns.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => { typeId++; twPlay.stop(); twWant = false; f() }; bar.append(b) }); card.append(bar);
+            const bar = document.createElement("div"); bar.style.cssText = "opacity:.25;transition:opacity .35s"; btns.forEach(([t, f]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => { typeId++; setTwAudio(false); f() }; bar.append(b) }); card.append(bar);
             const seq = [h, ...lines], cur = document.createElement("span"); cur.className = "tw-cur"; cur.textContent = "▌";
-            const finish = () => { if (id !== typeId) return; typeId++; twPlay.stop(); twWant = false; els.forEach((e, i) => e.textContent = seq[i]); cur.remove(); bar.style.opacity = 1 };
+            const finish = () => { if (id !== typeId) return; typeId++; setTwAudio(false); twSfx.currentTime = 0; els.forEach((e, i) => e.textContent = seq[i]); cur.remove(); bar.style.opacity = 1 };
             card.onclick = e => { if (e.target.tagName === "BUTTON") return; const wasLocked = !AC || AC.state !== "running" || performance.now() - unlockedAt < 450; audio(); playMenuMusic(); if (twWant) setTwAudio(true); if (!wasLocked) finish() };
-            let li = 0, ci = 0; const step = () => { if (id !== typeId) return; if (li >= seq.length) return finish(); const el = els[li], txt = seq[li]; if (ci <= txt.length) { if (ci === 0) setTwAudio(true); el.textContent = txt.slice(0, ci); el.append(cur); ci++; setTimeout(step, li ? 28 : 58) } else { setTwAudio(false); el.textContent = txt; li++; ci = 0; if (li === 1 && els[1]) els[1].append(cur); setTimeout(step, li === 1 ? 2200 : 260) } }; twPlay.stop(); step()
+            let li = 0, ci = 0; const step = () => { if (id !== typeId) return; if (li >= seq.length) return finish(); const el = els[li], txt = seq[li]; if (ci <= txt.length) { if (ci === 0) setTwAudio(true); el.textContent = txt.slice(0, ci); el.append(cur); ci++; setTimeout(step, li ? 28 : 58) } else { setTwAudio(false); el.textContent = txt; li++; ci = 0; if (li === 1 && els[1]) els[1].append(cur); setTimeout(step, li === 1 ? 2200 : 260) } }; twSfx.currentTime = 0; step()
         }
         function wail() { if (!AC) return; const t = AC.currentTime; for (const [type, a, b, v] of [["sawtooth", 90, 640, .12], ["square", 420, 55, .06], ["sine", 1300, 180, .1]]) { const o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), d = AC.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + 1.1); l.frequency.value = 9 + Math.random() * 22; d.gain.value = a * .25; l.connect(d).connect(o.frequency); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g).connect(master); o.start(t); l.start(t); o.stop(t + 1.2); l.stop(t + 1.2) } }
         function end(why) {
-            G.over = true; G.scare = null; stopVoices(); for (const i of ["#hud", "#bar", "#talk", "#therm", "#mob", "#cross", "#aim", "#ep", "#xr", "#pause", "#stars"]) $(i).hidden = true; if (document.exitPointerLock) document.exitPointerLock(); $("#red").hidden = !why; $("#screen").style.background = why ? "#3a000066" : ""; if (why) { wail(); thud() } else { winPlay.setLoop(false); winPlay.start(1.2) }
+            G.over = true; G.scare = null; stopVoices(); for (const i of ["#hud", "#bar", "#talk", "#therm", "#mob", "#cross", "#aim", "#ep", "#xr", "#pause", "#stars"]) $(i).hidden = true; if (document.exitPointerLock) document.exitPointerLock(); $("#red").hidden = !why; $("#screen").style.background = why ? "#3a000066" : ""; if (why) { wail(); thud() } else { winSfx.loop = false; winSfx.volume = Math.min(1, vol * 1.2); winSfx.play().catch(() => { }) }
             const [h, t] = why == "in" ? ["You let it in", "An anomaly has your key. It is inside the hotel now."] : why == "humans" ? ["Game over", "You turned away two real people. The manager has dismissed you."] : ["6 AM. You survived", "Your shift is over. Dawn is breaking over Hotel Vesper."];
             typeScreen(h, [t, `Correct calls: ${G.log.filter(x => x.right).length} of ${G.log.length}`], [["Restart", start], ["Quit", menu]])
         }
@@ -869,7 +845,7 @@
         const resetJoy = () => { joy.x = joy.y = 0; joy.id = null; $("#joyK").style.transform = "translate(0,0)" };
         function togglePause(force) { if (!G || G.over || G.scare) return; const show = force !== undefined ? force : paused(); $("#pause").hidden = !show; if (show) { for (const k in keys) keys[k] = 0; resetJoy(); lookId = null; down = null; if (locked() && document.exitPointerLock) document.exitPointerLock() } else if (!coarse()) lockPtr() }
         $("#pRes").onclick = () => togglePause(false); $("#pQuit").onclick = () => { $("#pause").hidden = true; menu() };
-        $("#vSld").oninput = e => { vol = +e.target.value; $("#vVal").textContent = Math.round(vol * 100) + "%"; if (master) master.gain.value = vol; winPlay.setVol(.8); twPlay.setVol(1.4) };
+        $("#vSld").oninput = e => { vol = +e.target.value; $("#vVal").textContent = Math.round(vol * 100) + "%"; if (master) master.gain.value = vol; winSfx.volume = Math.min(1, vol * .8); twSfx.volume = Math.min(1, vol * 1.4) };
         $("#sSld").oninput = e => { sens = +e.target.value; $("#sVal").textContent = sens.toFixed(1) + "×" };
         function targetInteract() {
             const dir = cam.getWorldDirection(_v1); let best = null, bd = .86;
@@ -1010,9 +986,8 @@
             const dim = late ? .88 : 1, fl = G ? (G.flash || 0) : 0; cam.rotation.set(pit + shakeX, yaw + shakeY, 0); ceil.intensity = 1.25 * k * dim; fill.intensity = .55 * k * dim; wl.intensity = .55 * k * dim; hemi.intensity = .45 * (.35 + .65 * k) * dim; hallLights.forEach(l => l.intensity = .8 * k * (late ? .45 : 1)); extMoon.intensity = .95 + fl * 2.8; moon.intensity = 1 + fl * 1.8; ceilGlow.material.opacity = k; ceilBulb.material.color.setHex(0xfff1c8).multiplyScalar(.2 + .8 * k); lamp.intensity = lk; lampGlow.material.opacity = lk; sm.material.color.setScalar(mk); ren.render(sc, cam); requestAnimationFrame(loop)
         }
         computer("HOTEL VESPER\nREADY"); hold(null);
-        const playMenuMusic = () => { if (!G) { winPlay.setLoop(true); winPlay.start(.8) } if (twWant) setTwAudio(true) };
-        const wakeAudio = () => { audio(); playMenuMusic() };
-        for (const ev of ["touchend", "click", "keydown"]) addEventListener(ev, wakeAudio, { capture: true, passive: true });
+        const playMenuMusic = () => { if (!G) { winSfx.loop = true; winSfx.volume = Math.min(1, vol * .8); if (winSfx.paused) winSfx.play().catch(() => { }) } if (twWant) setTwAudio(true) };
+        addEventListener("pointerdown", () => { audio(); playMenuMusic() }); addEventListener("keydown", () => { audio(); playMenuMusic() });
         function menu() { stopVoices(); $("#pause").hidden = $("#mob").hidden = $("#cross").hidden = true; resetJoy(); handKey.visible = false; resetKeys(); setDoorBtn(false); $("#therm").hidden = $("#aim").hidden = true; if (G && G.p) sc.remove(G.p); G = null; sh.visible = false; $("#red").hidden = true; $("#screen").style.background = ""; playMenuMusic(); typeScreen("The Night Receptionist", ["You are the night receptionist at Hotel Vesper. Not every guest is human.\nCheck their shadow, X-ray, and temperature let one in, or turn away two humans, and it's over."], [["OK, start shift", start]]) }
         menu(); requestAnimationFrame(loop);
     </script>
