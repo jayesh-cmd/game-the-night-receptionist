@@ -579,7 +579,7 @@
             const dec = () => { if (!AC || !bytes || buf || decing) return; decing = true; AC.decodeAudioData(bytes.slice(0), b => { buf = b; decing = false; if (want) run() }, () => { decing = false }) };
             const run = () => {
                 if (src || !want) return;
-                if (buf && AC && AC.state === "running") { if (!fb.paused) { if (!off && fb.currentTime > 0) off = fb.currentTime; fb.pause(); fb.currentTime = 0 } g = AC.createGain(); g.gain.value = mul; g.connect(master); src = AC.createBufferSource(); src.buffer = buf; src.loop = lp; const so = buf.duration ? (off % buf.duration) : 0; src.start(0, so); t0 = AC.currentTime - so; src.onended = () => { src = null } }
+                if (buf && AC && AC.state === "running") { if (!fb.paused) { if (!off && fb.currentTime > 0) off = fb.currentTime; fb.pause(); fb.currentTime = 0 } g = AC.createGain(); g.gain.value = mul; g.connect(master); const cs = AC.createBufferSource(); cs.buffer = buf; cs.loop = lp; cs.connect(g); src = cs; const so = buf.duration ? (off % buf.duration) : 0; cs.start(0, so); t0 = AC.currentTime - so; cs.onended = () => { if (src === cs) src = null } }
                 else { fb.loop = lp; fb.volume = Math.max(0, Math.min(1, vol * mul)); if (fb.paused) fb.play().catch(() => { }) }
             };
             return {
