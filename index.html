@@ -457,10 +457,14 @@
         let sens = 1, vol = .5, AC, master, unlockedAt = 0, G = null;
         /* audio */
         function audio() {
-            if (AC) { if (AC.state !== "running") unlockedAt = performance.now(); AC.resume().then(() => { if (winPlay) winPlay.unlock(); if (twPlay) twPlay.unlock() }).catch(() => { }); return } unlockedAt = performance.now(); AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = vol; master.connect(AC.destination);
+            const onRun = () => { if (typeof winPlay !== "undefined") winPlay.unlock(); if (typeof twPlay !== "undefined") twPlay.unlock() };
+            if (AC) { if (AC.state !== "running") unlockedAt = performance.now(); AC.resume().then(onRun).catch(() => { }); return }
+            unlockedAt = performance.now(); const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+            AC = new Ctx(); master = AC.createGain(); master.gain.value = vol; master.connect(AC.destination);
+            try { const s0 = AC.createBufferSource(); s0.buffer = AC.createBuffer(1, 1, 22050); s0.connect(AC.destination); s0.start(0) } catch (e) { }
             const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = Math.random() * 2 - 1;
             const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; s.loop = true; f.type = "lowpass"; f.frequency.value = 1400; g.gain.value = .1; s.connect(f).connect(g).connect(master); s.start(); tone(52, 1e5, .05);
-            if (typeof winPlay !== "undefined") winPlay.unlock(); if (typeof twPlay !== "undefined") twPlay.unlock()
+            AC.resume().then(onRun).catch(() => { }); onRun()
         }
         function tone(hz, len, v = .2, at = 0, type = "sine", pan = 0) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + len); let n = o.connect(g); if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; n = n.connect(p) } n.connect(master); o.start(t); o.stop(t + len) }
         let bellBounce = 0, phoneLift = 0;
@@ -575,7 +579,7 @@
             const dec = () => { if (!AC || !bytes || buf || decing) return; decing = true; AC.decodeAudioData(bytes.slice(0), b => { buf = b; decing = false; if (want) run() }, () => { decing = false }) };
             const run = () => {
                 if (src || !want) return;
-                if (buf && AC && AC.state === "running") { if (!fb.paused) { fb.pause(); fb.currentTime = 0 } g = AC.createGain(); g.gain.value = mul; g.connect(master); src = AC.createBufferSource(); src.buffer = buf; src.loop = lp; const so = buf.duration ? (off % buf.duration) : 0; src.start(0, so); t0 = AC.currentTime - so; src.onended = () => { src = null } }
+                if (buf && AC && AC.state === "running") { if (!fb.paused) { if (!off && fb.currentTime > 0) off = fb.currentTime; fb.pause(); fb.currentTime = 0 } g = AC.createGain(); g.gain.value = mul; g.connect(master); src = AC.createBufferSource(); src.buffer = buf; src.loop = lp; const so = buf.duration ? (off % buf.duration) : 0; src.start(0, so); t0 = AC.currentTime - so; src.onended = () => { src = null } }
                 else { fb.loop = lp; fb.volume = Math.max(0, Math.min(1, vol * mul)); if (fb.paused) fb.play().catch(() => { }) }
             };
             return {
@@ -1007,7 +1011,8 @@
         }
         computer("HOTEL VESPER\nREADY"); hold(null);
         const playMenuMusic = () => { if (!G) { winPlay.setLoop(true); winPlay.start(.8) } if (twWant) setTwAudio(true) };
-        addEventListener("pointerdown", () => { audio(); playMenuMusic() }); addEventListener("keydown", () => { audio(); playMenuMusic() });
+        const wakeAudio = () => { audio(); playMenuMusic() };
+        for (const ev of ["touchend", "click", "keydown"]) addEventListener(ev, wakeAudio, { capture: true, passive: true });
         function menu() { stopVoices(); $("#pause").hidden = $("#mob").hidden = $("#cross").hidden = true; resetJoy(); handKey.visible = false; resetKeys(); setDoorBtn(false); $("#therm").hidden = $("#aim").hidden = true; if (G && G.p) sc.remove(G.p); G = null; sh.visible = false; $("#red").hidden = true; $("#screen").style.background = ""; playMenuMusic(); typeScreen("The Night Receptionist", ["You are the night receptionist at Hotel Vesper. Not every guest is human.\nCheck their shadow, X-ray, and temperature let one in, or turn away two humans, and it's over."], [["OK, start shift", start]]) }
         menu(); requestAnimationFrame(loop);
     </script>
