@@ -18,6 +18,7 @@
         body {
             margin: 0;
             height: 100%;
+            height: 100dvh;
             overflow: hidden;
             background: #07080a;
             color: #d9cfb4;
@@ -231,33 +232,6 @@
             pointer-events: none
         }
 
-        #mact {
-            position: fixed;
-            right: 14px;
-            bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-            display: grid;
-            grid-template-columns: repeat(2, 62px);
-            gap: 7px;
-            pointer-events: auto;
-            touch-action: manipulation
-        }
-
-        #mact button {
-            padding: 11px 4px;
-            font-size: 13px;
-            border-radius: 8px;
-            background: #14100dcc;
-            border: 1px solid #b08d4f;
-            color: #f0d79a;
-            text-align: center
-        }
-
-        #mact button.hot {
-            border-color: #6f9;
-            color: #8fffc8;
-            background: #0e2418e6
-        }
-
         #mpause {
             position: fixed;
             top: 52px;
@@ -268,6 +242,11 @@
             background: #14100dcc;
             border: 1px solid #8a7248;
             pointer-events: auto
+        }
+
+        body.mfs #hud,
+        body.mfs #stars {
+            opacity: .72
         }
 
         @keyframes pulse {
@@ -308,7 +287,11 @@
             top: 62%;
             transform: translateX(-50%);
             white-space: nowrap;
-            background: #000c
+            background: #000c;
+            z-index: 4;
+            padding: 10px 16px;
+            border-radius: 6px;
+            touch-action: manipulation
         }
 
         #ep b {
@@ -322,18 +305,19 @@
 
         #fs {
             position: fixed;
-            bottom: 12px;
+            bottom: calc(14px + env(safe-area-inset-bottom, 0px));
             right: 14px;
-            z-index: 6;
-            width: 36px;
-            height: 36px;
+            z-index: 7;
+            width: 40px;
+            height: 40px;
             padding: 6px;
             display: grid;
             place-items: center;
             background: #12100dcc;
             border: 1px solid #8a7248;
             border-radius: 4px;
-            opacity: .82
+            opacity: .85;
+            touch-action: manipulation
         }
 
         #fs:hover {
@@ -418,15 +402,13 @@
         style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#6f9;pointer-events:none;font-size:26px">
         +</div>
     <div id="aim" hidden
-        style="position:fixed;left:50%;top:53%;transform:translateX(-50%);color:#8fffc8;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap">
+        style="position:fixed;left:50%;top:53%;transform:translateX(-50%);color:#8fffc8;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:auto;padding:4px 10px;cursor:pointer;z-index:3;white-space:nowrap">
     </div>
     <div id="mob" hidden>
         <div id="joy">
             <div id="joyK"></div>
         </div>
-        <div id="mact"><button id="mAct">Act</button><button id="mUse">Tool</button><button
-                id="mKey">Key</button><button id="mAway">Away</button></div><button id="mpause"
-            aria-label="Controls and Settings">☰</button>
+        <button id="mpause" aria-label="Controls and Settings">☰</button>
     </div>
     <div id="xr" class="box" hidden
         style="left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:5;background:#02070bf5"><canvas
@@ -480,7 +462,9 @@
             } return c
         }
         /* scene */
-        const ren = new THREE.WebGLRenderer({ canvas: $("#v"), antialias: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.5;
+        const coarse = () => matchMedia("(pointer:coarse),(hover:none)").matches, isCoarse = coarse();
+        const ren = new THREE.WebGLRenderer({ canvas: $("#v"), antialias: !isCoarse, powerPreference: "high-performance" }); ren.shadowMap.enabled = true; ren.shadowMap.type = isCoarse ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; ren.shadowMap.needsUpdate = true; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.5;
+        const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3();
         const sc = new THREE.Scene(); sc.background = new THREE.Color(0x04070e); sc.fog = new THREE.FogExp2(0x060910, .028);
         const cam = new THREE.PerspectiveCamera(65, 1, .15, 60); cam.position.set(0, 1.68, 1.65); cam.rotation.order = "YXZ";
         const ramp = new THREE.DataTexture(new Uint8Array([95, 85, 120, 185, 175, 185, 255, 255, 245]), 3, 1, THREE.RGBFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
@@ -552,13 +536,13 @@
         const resetKeys = () => kbKeys.forEach(kg => { kg.position.set(...kg.userData.base); kg.scale.setScalar(1); kg.visible = true; kg.userData.take = 0 });
         const kbHit = box(.36, .3, .18, new THREE.MeshBasicMaterial({ visible: false }), 0, .14, .02, kbBox); tag(kbHit, "keybox");
         /* CRT, keyboard, mug, phone */
-        const crt = box(.56, .46, .34, 0x8f866c, -1.25, 1.32, -.05); crt.rotation.y = .35; const scr = document.createElement("canvas"); scr.width = 320; scr.height = 240; const stx = new THREE.CanvasTexture(scr); stx.minFilter = THREE.LinearFilter; stx.magFilter = THREE.LinearFilter; stx.generateMipmaps = false; const sm = box(.42, .31, .01, new THREE.MeshBasicMaterial({ map: stx }), 0, .02, .176, crt);
+        const crt = box(.56, .46, .34, 0x8f866c, -1.25, 1.32, -.05); crt.rotation.y = .35; const scr = document.createElement("canvas"); scr.width = 320; scr.height = 240; const scrCtx = scr.getContext("2d"), stx = new THREE.CanvasTexture(scr); stx.minFilter = THREE.LinearFilter; stx.magFilter = THREE.LinearFilter; stx.generateMipmaps = false; const sm = box(.42, .31, .01, new THREE.MeshBasicMaterial({ map: stx }), 0, .02, .176, crt);
         function computer() { }
-        const TV_POS = new THREE.Vector3(-1.25, 1.34, -.05), tvVid = document.createElement("video"); tvVid.src = "Video-88592.mp4"; tvVid.loop = true; tvVid.muted = true; tvVid.playsInline = true; tvVid.preload = "auto"; tvVid.play().catch(() => { });
+        const TV_POS = new THREE.Vector3(-1.25, 1.34, -.05), tvVid = document.createElement("video"); tvVid.src = "Video-88592.mp4"; tvVid.loop = true; tvVid.muted = true; tvVid.playsInline = true; tvVid.preload = "metadata";
         const tvProbe = document.createElement("canvas"); tvProbe.width = tvProbe.height = 1; const tvPctx = tvProbe.getContext("2d"); let tvTaint = null, frame = 0;
         function tv(t) {
             if (playing()) { const d = cam.position.distanceTo(TV_POS); tvVid.muted = false; tvVid.volume = Math.max(.03, Math.min(.3, 0.42 / (1 + d * d * .35))) * Math.min(1, vol * 2); if (tvVid.paused) tvVid.play().catch(() => { }) } else tvVid.muted = true;
-            if (t - frame < 1 / 30) return; frame = t; const x = scr.getContext("2d");
+            if (t - frame < (isCoarse ? 1 / 15 : 1 / 20)) return; frame = t; const x = scrCtx;
             if (tvVid.readyState >= 2 && tvVid.videoWidth) {
                 if (tvTaint === null) { try { tvPctx.drawImage(tvVid, 0, 0, 1, 1); tvPctx.getImageData(0, 0, 1, 1); tvTaint = false } catch (e) { tvTaint = true } }
                 if (!tvTaint) { x.drawImage(tvVid, 0, 0, scr.width, scr.height); if (G && G.anomFlick > 0 && Math.random() < .55) { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? "#000b" : "#fff6"; x.fillRect(0, Math.random() * scr.height, scr.width, 2 + Math.random() * 10) } } stx.needsUpdate = true; return }
@@ -567,13 +551,14 @@
         }
         /* exit voices: anomaly (female/male) and human (female/male) + flicker sound */
         const SFX = { anomF: new Audio("alesiadavina-creepy-girl-x27come-outx27-voice-hide-and-seek-sfx-555973.mp3"), anomM: new Audio("81D35A90-42D2-488A-B198-E2950FFD86F8.mp3"), humF: new Audio("ribhavagrawal-what-the-hell-female-voice-sound-effect-230461.mp3"), humM: new Audio("u_7r5wadgmhn-what-the-hell-301106.mp3") };
-        const flickerSfx = new Audio("tv.mp3"); flickerSfx.loop = true; flickerSfx.preload = "auto";
+        const flickerSfx = new Audio("tv.mp3"); flickerSfx.loop = true; flickerSfx.preload = "metadata";
         const winSfx = new Audio("samuelfjohanns-wondercue-111933.mp3"); winSfx.preload = "auto";
         const twSfx = new Audio("freesound_community-035385_long-sound-typewriter-76388.mp3"); twSfx.loop = true; twSfx.preload = "auto";
         const walkSteps = new Audio("freesound_community-footsteps-in-a-hallway-47842.mp3"), guestSteps = new Audio("freesound_community-footsteps-in-a-hallway-47842.mp3");
-        walkSteps.loop = guestSteps.loop = true; walkSteps.preload = guestSteps.preload = "auto";
+        walkSteps.loop = guestSteps.loop = true; walkSteps.preload = guestSteps.preload = "metadata";
         const syncSfx = (a, on, v) => { if (on) { a.volume = Math.max(0, Math.min(1, v)); if (a.paused) a.play().catch(() => { }) } else if (!a.paused) { a.pause(); a.currentTime = 0 } };
-        Object.values(SFX).forEach(a => a.preload = "auto");
+        Object.values(SFX).forEach(a => a.preload = "metadata");
+        let warmDone = false; const warmAssets = () => { if (warmDone) return; warmDone = true; tvVid.preload = "auto"; tvVid.play().catch(() => { });[...Object.values(SFX), flickerSfx, walkSteps, guestSteps].forEach(a => { a.preload = "auto"; try { a.load() } catch (e) { } }) };
         function stopVoices() { Object.values(SFX).forEach(a => { a.pause(); a.currentTime = 0 }); for (const a of [flickerSfx, winSfx, twSfx, walkSteps, guestSteps]) { a.pause(); a.currentTime = 0 } }
         function voice(bad, fem) { stopVoices(); const a = bad ? (fem ? SFX.anomF : SFX.anomM) : (fem ? SFX.humF : SFX.humM); a.volume = Math.min(1, vol * 1.6); a.play().catch(() => { }) }
         const kb = new THREE.Group(); kb.position.set(-1.12, 1.048, .44); kb.rotation.y = .35; sc.add(kb);
@@ -595,7 +580,7 @@
         /* lights */
         const hemi = new THREE.HemisphereLight(0x6a7488, 0x2a1408, .45); sc.add(hemi);
         const lamp = new THREE.PointLight(0xffb45e, 1, 5, 2); lamp.position.set(1, 1.55, .15); sc.add(lamp);
-        const ceil = new THREE.PointLight(0xffe2ac, 1.25, 13, 1.6); ceil.position.set(.9, 3.15, -3); ceil.castShadow = true; ceil.shadow.mapSize.set(1024, 1024); ceil.shadow.bias = -.001; ceil.shadow.normalBias = .02; sc.add(ceil);
+        const ceil = new THREE.PointLight(0xffe2ac, 1.25, 13, 1.6); ceil.position.set(.9, 3.15, -3); ceil.castShadow = true; ceil.shadow.mapSize.set(isCoarse ? 512 : 1024, isCoarse ? 512 : 1024); ceil.shadow.bias = -.001; ceil.shadow.normalBias = .02; sc.add(ceil);
         const fill = new THREE.PointLight(0xffd2a0, .55, 5, 2); fill.position.set(-.7, 2.3, .2); sc.add(fill);
         const moon = new THREE.PointLight(0x4f7fd0, 1, 6, 2); moon.position.set(0, 2, -8); sc.add(moon);
         /* people */
@@ -736,7 +721,6 @@
         const handKey = new THREE.Group(); handKey.position.set(0, -.016, -.065); handKey.rotation.set(.15, .2, 0); handKey.visible = false; handL.add(handKey);
         cyl(.014, .014, .005, brass, 0, 0, .016, handKey, 12).rotation.x = Math.PI / 2; box(.012, .006, .055, 0xd4ae5a, 0, 0, -.015, handKey); box(.014, .006, .014, 0xd4ae5a, .008, 0, -.038, handKey);
         let held = null;
-        const coarse = () => matchMedia("(pointer:coarse),(hover:none)").matches;
         function hold(k) {
             for (const [id, t] of Object.entries(TOOLS)) if (id !== k) { sc.add(t.obj); t.obj.position.copy(t.rest); t.obj.rotation.set(...t.restRot) }
             held = k || null; if (held) { const t = TOOLS[held]; cam.add(t.obj); t.obj.position.set(...t.handPos); t.obj.rotation.set(...t.handRot) } tone(500, .1, .1); const cr = $("#cross"); cr.hidden = !held && !(G && coarse()); cr.style.color = held ? "#6f9" : "#ffffff77"; if (!held) $("#aim").hidden = true
@@ -819,7 +803,7 @@
             typeScreen(h, [t, `Correct calls: ${G.log.filter(x => x.right).length} of ${G.log.length}`], [["Restart", start], ["Quit", menu]])
         }
         function start() {
-            audio(); stopVoices(); handKey.visible = false; resetKeys(); tvVid.muted = false; tvVid.play().catch(() => { }); if (G && G.p) sc.remove(G.p); ghost.visible = sh.visible = false; hold(null); setDoorBtn(false); cam.position.set(0, 1.72, 1.65); yaw = 0; pit = -.18;
+            audio(); stopVoices(); warmAssets(); handKey.visible = false; resetKeys(); tvVid.muted = false; tvVid.play().catch(() => { }); if (G && G.p) sc.remove(G.p); ghost.visible = sh.visible = false; hold(null); setDoorBtn(false); cam.position.set(0, 1.72, 1.65); yaw = 0; pit = -.18; ren.shadowMap.needsUpdate = true;
             const isBad = mix([1, 1, 1, 1, 0, 0, 0, 0]), nCouples = Math.random() < .5 ? 1 : 2, coupleSlots = new Set(mix([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, nCouples));
             const males = mix(CAST.slice(0, 6)), females = mix(CAST.slice(6, 12)); let mi = 0, fi = 0, si = 0;
             const pickAnom = on => { const p = on ? mix(["shadow", "scanner", "temp"]).slice(0, Math.random() < .5 ? 1 : 2) : []; return { shadow: p.includes("shadow"), scanner: p.includes("scanner"), temp: p.includes("temp") } };
@@ -849,8 +833,8 @@
         $("#vSld").oninput = e => { vol = +e.target.value; $("#vVal").textContent = Math.round(vol * 100) + "%"; if (master) master.gain.value = vol; winSfx.volume = Math.min(1, vol * .8); twSfx.volume = Math.min(1, vol * 1.4) };
         $("#sSld").oninput = e => { sens = +e.target.value; $("#sVal").textContent = sens.toFixed(1) + "×" };
         function targetInteract() {
-            const dir = cam.getWorldDirection(new THREE.Vector3()); let best = null, bd = .86;
-            const chk = (id, pos, reach) => { const d = pos.clone().sub(cam.position), n = d.length(); if (n < reach) { const dot = d.normalize().dot(dir); if (dot > bd) { bd = dot; best = id } } };
+            const dir = cam.getWorldDirection(_v1); let best = null, bd = .86;
+            const chk = (id, pos, reach) => { const d = _v2.copy(pos).sub(cam.position), n = d.length(); if (n < reach) { const dot = d.normalize().dot(dir); if (dot > bd) { bd = dot; best = id } } };
             if (G && !G.hotelOpen) chk("doorBtn", DOOR_BTN, 1.5);
             for (const [id, t] of Object.entries(TOOLS)) chk(id, t.rest, 1.22);
             chk("keybox", KEY_POS, 1.32); chk("bell", BELL_POS, 1.18); chk("phone", TEL_POS, 1.28); return best
@@ -864,23 +848,36 @@
             } else { tone(350, .22, .05, 0, "sine", -.65); say("📞 Dial tone... no one on the line.") }
         }
         function use() { if (!playing()) return; const t = targetInteract(); if (t === "doorBtn") openHotelDoor(); else if (t === "bell") ringSend(); else if (t === "keybox") keyboxGive(); else if (t === "phone") answerPhone(); else if (t) hold(held === t ? null : t) }
-        $("#ep").onclick = use; $("#xclose").onclick = closeScan;
+        $("#ep").onclick = use; $("#aim").onclick = () => scan(); $("#xclose").onclick = closeScan;
         const ACT = { e: use, f: () => scan(), 3: () => decide(true), 4: () => decide(false) };
         onkeydown = e => { const k = e.key.toLowerCase(); if (!$("#xr").hidden) { if (k === "escape") { closeScan(); return } if (k === "tab" && G && G.q[G.i] && G.q[G.i].couple) { e.preventDefault(); const c = G.q[G.i], ni = ((G.scanIdx || 0) + 1) % c.members.length; openXray(c.members[ni], c); return } } if (G && !G.over && !G.scare && (k === "h" || k === "p" || (k === "escape" && paused()))) { e.preventDefault(); togglePause(); return } if (MAP[k] && playing()) { keys[MAP[k]] = 1; e.preventDefault() } else if (ACT[k] && playing() && !e.repeat) ACT[k]() }; onkeyup = e => keys[MAP[e.key.toLowerCase()]] = 0; onblur = () => { for (const k in keys) keys[k] = 0; resetJoy(); lookId = null; down = null };
         const joyEl = $("#joy"), joyK = $("#joyK"), updJoy = e => { const r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, maxR = r.width * .36, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), sc2 = d > maxR ? maxR / d : 1, px = dx * sc2, py = dy * sc2; joy.x = px / maxR; joy.y = py / maxR; joyK.style.transform = `translate(${px}px,${py}px)` };
         joyEl.onpointerdown = e => { if (!playing()) return; joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); updJoy(e) };
         joyEl.onpointermove = e => { if (joy.id === e.pointerId) updJoy(e) };
         joyEl.onpointerup = joyEl.onpointercancel = e => { if (joy.id === e.pointerId) resetJoy() };
-        $("#mAct").onclick = use; $("#mUse").onclick = () => scan(); $("#mKey").onclick = () => decide(true); $("#mAway").onclick = () => decide(false); $("#mpause").onclick = () => togglePause();
+        $("#mpause").onclick = () => togglePause();
         for (const [t, f] of [["F Use tool", () => scan()], ["3 Give key", () => decide(true)], ["4 Send away", () => decide(false)], ["H Controls", () => togglePause()]]) { const b = document.createElement("button"); b.textContent = t; b.onclick = f; $("#bar").append(b) }
         cv.onpointerdown = e => { if (!playing()) return; if (locked()) { if (!$("#xr").hidden) { closeScan(); return } ray.setFromCamera({ x: 0, y: 0 }, cam); const h = ray.intersectObjects(hit)[0]; if (h && h.distance < 1.55) { const k = h.object.userData.k; if (k == "doorBtn") return openHotelDoor(); if (k == "bell") return ringSend(); if (k == "keybox") return keyboxGive(); if (k == "phone") return answerPhone() } if (held) scan(); return } if (lookId === null) { lookId = e.pointerId; down = [e.clientX, e.clientY]; moved = 0; cv.setPointerCapture(e.pointerId) } };
         onmousemove = e => { if (locked() && $("#xr").hidden && playing()) look2(e.movementX, e.movementY) };
-        cv.onpointermove = e => { if (e.pointerId !== lookId || !down || locked() || !playing()) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); e.pointerType == "touch" ? look2(-dx * 1.25, -dy * 1.05) : look2(dx * 1.5, dy * 1.2) };
+        cv.onpointermove = e => { if (e.pointerId !== lookId || !down || locked() || !playing()) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); e.pointerType == "touch" ? look2(dx * 1.25, dy * 1.05) : look2(dx * 1.5, dy * 1.2) };
         cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId !== lookId) return; lookId = null; const tap = down && moved < 18; down = null; if (e.type === "pointercancel" || !tap || !playing()) return; const pt = { x: e.clientX / cv.clientWidth * 2 - 1, y: 1 - e.clientHeight / cv.clientHeight * 2 }; ray.setFromCamera(pt, cam); const h = ray.intersectObjects(hit)[0]; if (h && h.object.userData.k == "bell") ringSend(); else if (h && h.object.userData.k == "keybox") keyboxGive(); else if (h && h.object.userData.k == "phone") answerPhone(); else if (h && h.object.userData.k == "doorBtn" && h.distance < 2.8) openHotelDoor(); else if (h && h.object.userData.k && TOOLS[h.object.userData.k] && held !== h.object.userData.k) hold(h.object.userData.k); else { if (held && G.ready && scan(pt)) return; if (e.pointerType == "mouse") lockPtr() } };
-        function size() { const w = cv.clientWidth, h = cv.clientHeight; ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 80 : 66; cam.updateProjectionMatrix() } addEventListener("resize", size); size();
+        function size() { const w = cv.clientWidth, h = cv.clientHeight; ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse() ? 1.15 : 1.5)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 80 : 66; cam.updateProjectionMatrix() } addEventListener("resize", size); size();
         const fsBtn = $("#fs"), fsEnter = '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>', fsExit = '<svg viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
-        fsBtn.onclick = () => { const d = document, el = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const r = el.requestFullscreen || el.webkitRequestFullscreen; if (r) Promise.resolve(r.call(el)).catch(() => { }) } fsBtn.blur() };
-        addEventListener("fullscreenchange", () => { fsBtn.innerHTML = document.fullscreenElement ? fsExit : fsEnter; size() }); addEventListener("webkitfullscreenchange", () => { fsBtn.innerHTML = document.webkitFullscreenElement ? fsExit : fsEnter; size() });
+        const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || document.body.classList.contains("mfs"));
+        const syncFs = () => { fsBtn.innerHTML = isFs() ? fsExit : fsEnter; size() };
+        fsBtn.onclick = () => {
+            const d = document, el = d.documentElement;
+            if (d.fullscreenElement || d.webkitFullscreenElement || d.mozFullScreenElement || d.msFullscreenElement) {
+                const ex = d.exitFullscreen || d.webkitExitFullscreen || d.mozCancelFullScreen || d.msExitFullscreen;
+                if (ex) Promise.resolve(ex.call(d)).catch(() => { });
+            } else {
+                const r = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+                if (r) { Promise.resolve(r.call(el)).catch(() => { document.body.classList.toggle("mfs"); window.scrollTo(0, 1); syncFs() }) }
+                else { document.body.classList.toggle("mfs"); window.scrollTo(0, 1); if (coarse() && !fsBtn.dataset.ios) { fsBtn.dataset.ios = 1; say("For true fullscreen on iPhone, tap Share → Add to Home Screen.") } syncFs() }
+            }
+            fsBtn.blur()
+        };
+        for (const ev of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "MSFullscreenChange"]) addEventListener(ev, syncFs);
         function free(x, z) { const lane = x > -4.4 && x < -2.8; return (lane && z > -18 && z <= -2 || x > -5.5 && x < 5.5 && z > -8.3 && z < 3 && !(z < -2.25 && x < -2.2 && !lane)) && !(Math.abs(x) < 2.6 && z > -.75 && z < 1.15) && !(G.p && Math.hypot(x - G.p.position.x, z - G.p.position.z) < .7) }
         function loop(ms) {
             const t = ms / 1000, dt = Math.min(.05, t - last) || 0; last = t; const late = G && G.i >= 4; rain.position.y = -(t * (late ? 2.8 : 1.5) % .11); rain.material.opacity = late ? .88 : .65; let k = 1, lk = 1, mk = 1, shakeX = 0, shakeY = 0, pWalk = false, gWalk = false;
@@ -889,7 +886,7 @@
             for (const kg of kbKeys) if (kg.userData.take > 0) { kg.userData.take += dt * 2.4; const f = kg.userData.take; kg.position.z = kg.userData.base[2] + f * .28; kg.scale.setScalar(Math.max(.01, 1 - f)); if (f >= 1) { kg.visible = false; kg.userData.take = 0 } }
             if (G && !G.over && !paused()) { for (let i = G.timers.length - 1; i >= 0; i--) { G.timers[i].left -= dt * 1000; if (G.timers[i].left <= 0) { const fn = G.timers[i].f; G.timers.splice(i, 1); fn() } } }
             if (G && G.scare) {
-                const sc2 = G.scare; sc2.t += dt; k = .03; lk = .03; mk = .15; const prog = Math.min(1, sc2.t / .65), dist = 1.15 - prog * .62, fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+                const sc2 = G.scare; sc2.t += dt; k = .03; lk = .03; mk = .15; const prog = Math.min(1, sc2.t / .65), dist = 1.15 - prog * .62, fwd = _fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
                 G.p.position.set(cam.position.x + fwd.x * dist, 0, cam.position.z + fwd.z * dist); G.p.rotation.y = Math.atan2(cam.position.x - G.p.position.x, cam.position.z - G.p.position.z);
                 sc2.mesh.position.set(0, 0, 0); sc2.mesh.rotation.set(0, 0, 0); pit += (-.04 - pit) * Math.min(1, dt * 8); const j = sc2.mesh.userData.joints; if (j) { j.h.rotation.set(-.15, Math.sin(t * 40) * .12, .35 * Math.sin(t * 30)); j.arms[0].rotation.set(-2.2, 0, -.4); j.arms[1].rotation.set(-2.2, 0, .4) }
                 shakeX = (Math.random() - .5) * .06; shakeY = (Math.random() - .5) * .06; if (sc2.t > .42) $("#red").hidden = false; if (sc2.t >= .74) end("in")
@@ -901,7 +898,6 @@
                 G.keyFlash = Math.max(0, (G.keyFlash || 0) - dt); handKey.visible = G.keyFlash > 0; const kh = G.keyFlash > 0 ? Math.sin(Math.min(1, G.keyFlash) * Math.PI) * .12 : 0;
                 const bob = Math.sin(walk) * .01 * Math.min(1, sp) + Math.sin(t * 1.6) * .003; handL.position.set(-.27, -.245 + bob, -.5 - kh); handL.rotation.set(.14, -.24, 0); poseHand(handL, false); if (held) { const ht = TOOLS[held]; ht.obj.position.set(ht.handPos[0], ht.handPos[1] - .015 + bob, ht.handPos[2]); handR.position.set(ht.handPos[0] + .026, ht.handPos[1] - .115 + bob, ht.handPos[2] + .042); handR.rotation.set(.34, .1, -1.25); poseHand(handR, true) } else { handR.position.set(.27, -.245 - bob, -.5); handR.rotation.set(.14, .24, 0); poseHand(handR, false) }
                 const ep = $("#ep"), u = targetInteract(); ep.hidden = !u; if (u) { const h = u === "doorBtn" ? "<b>E</b>Open hotel door" : u === "keybox" ? "<b>E</b>Give room key" : u === "bell" ? "<b>E</b>Ring bell (send away)" : u === "phone" ? (G.ringing > 0 ? "<b>E</b>Answer phone" : "<b>E</b>Check phone") : `<b>E</b>${held === u ? "Put down" : (held ? "Swap to" : "Pick up")} ${TOOLS[u].name}`; if (ep.dataset.h !== h) ep.innerHTML = ep.dataset.h = h }
-                $("#mAct").classList.toggle("hot", !!u); $("#mUse").classList.toggle("hot", !!(held && G.ready)); $("#mKey").disabled = $("#mAway").disabled = !G.ready;
                 const aim = $("#aim"), am = held && G.ready && $("#xr").hidden ? aimMember() : null; aim.hidden = !am; if (am) aim.textContent = `${am.role} (F)`;
                 if (G.hotelOpen) {
                     G.phoneNext -= dt; if (G.phoneNext <= 0) { G.phoneNext = 24 + Math.random() * 18; if (!G.ringing) { G.ringing = 7; G.ringBeat = 0 } }
