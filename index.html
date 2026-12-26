@@ -508,7 +508,7 @@
         box(12, .1, 12.4, TM(carpet, 1), 0, -.05, -2.8); box(12, .1, 12.4, TM(speck("#4a443a", 2600, 9, 9), 1), 0, 3.75, -2.8);
         box(11.8, 3.7, .2, green, 0, 1.85, 3.4); box(11.8, 1.2, .24, panel, 0, .6, 3.38);
         for (const x of [-6, 6]) { const s = x < 0 ? 1 : -1; box(.2, 3.7, 12.4, green, x, 1.85, -2.8); box(.24, 1.2, 12.4, panel, x + s * .02, .6, -2.8) }
-        const rainG = new THREE.BufferGeometry(), rp = []; for (let i = 0; i < 520; i++) { const x = Math.random() * 9 - 4.5, y = .1 + Math.random() * 4.4, z = -9.1 - Math.random() * 12; rp.push(x, y, z, x - .025, y - .11, z) } rainG.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0x7f9fc8, transparent: true, opacity: .65 })); sc.add(rain);
+        const rainG = new THREE.BufferGeometry(), rp = []; for (let i = 0; i < 520;) { const x = Math.random() * 10 - 3.2, y = .1 + Math.random() * 4.4, z = -9.1 - Math.random() * 12; if (x < -2.25 && z > -20.3) continue; i++; rp.push(x, y, z, x - .025, y - .11, z) } rainG.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0x7f9fc8, transparent: true, opacity: .65 })); sc.add(rain);
         const doors = [-1, 1].map(a => { const g = new THREE.Group(); g.position.set(a * .98, 0, -8.78); sc.add(g); box(.96, 2.9, .08, trim, -a * .48, 1.45, 0, g); box(.6, 1.1, .1, 0x14253c, -a * .48, 2, 0, g); box(.06, .3, .14, 0xb08a40, -a * .85, 1.2, 0, g); return g });
         box(2.34, .2, .3, trim, 0, 3.05, -8.8); for (const x of [-1.08, 1.08]) box(.18, 2.95, .3, trim, x, 1.475, -8.8);
         function sign(t, w, x, y, z, ry = 0, h = .4) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), TM(tex(256, 64, c => { c.fillStyle = "#2a170c"; c.fillRect(0, 0, 256, 64); c.fillStyle = "#e8cc8a"; c.font = "bold 26px Georgia"; c.textAlign = "center"; c.fillText(t, 128, 42) }))); m.position.set(x, y, z); m.rotation.y = ry; sc.add(m) }
@@ -526,7 +526,7 @@
         const sl = new THREE.PointLight(0xffcb80, 1.35, 14, 1.6); sl.position.set(.96, 2.9, -13.6); sc.add(sl);
         const extMoon = new THREE.PointLight(0x5584d8, .95, 16, 1.5); extMoon.position.set(0, 3.6, -17); sc.add(extMoon);
         function pine(x, z, s = 1) { cyl(.12 * s, .16 * s, 1 * s, bark, x, .4 * s, z); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry((.95 - i * .22) * s, 1.35 * s, 7), foliage); m.position.set(x, (1.15 + i * .72) * s, z); sc.add(m) } }
-        for (const [x, z, s] of [[-2.1, -15.5, 1.1], [-3.2, -18.5, 1.3], [2.7, -17, 1.2], [-1.7, -26.8, 1.35], [2.2, -27.5, 1.25]]) pine(x, z, s);
+        for (const [x, z, s] of [[-1.1, -15.5, 1.05], [2.5, -17, 1.2], [3.6, -14.8, 1.0], [-.9, -25.5, 1.35], [2.3, -27.2, 1.25]]) pine(x, z, s);
         for (const [w, h, d, c, x, z] of [[5.5, 8, 4, 0x0b0f17, -4.3, -32], [6, 9.5, 4, 0x100d14, 1.8, -33.5], [5, 7, 4, 0x0a0e15, 7.4, -31.5]]) box(w, h, d, M(c), x, h / 2, z);
         for (const [x, y, z, c] of [[.9, 3.2, -31.4, 0x705d34], [2.4, 4.5, -31.4, 0x27394d], [-3.6, 3.8, -29.9, 0x5a4c2d]]) box(.45, .6, .05, new THREE.MeshBasicMaterial({ color: c }), x, y, z);
         const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(.75, 16, 12), new THREE.MeshBasicMaterial({ color: 0xdbe8ff, fog: false })); moonOrb.position.set(-1.6, 6.8, -36); sc.add(moonOrb); glow("#90b8ff55", 5.5, -1.6, 6.8, -35.8);
@@ -1015,8 +1015,9 @@
                     }
                     if (G.p) { sh.visible = G.ready; if (sh.children.length) { g.updateMatrixWorld(true); for (const s of sh.children) s.matrix.multiplyMatrices(SM, s.userData.src.matrixWorld) } }
                 }
-                if (G.anomFlick > 0) { G.anomFlick = Math.max(0, G.anomFlick - dt); k = Math.random() < .42 ? .08 + Math.random() * .2 : (Math.random() < .2 ? .55 : 1); lk = Math.random() < .45 ? .05 + Math.random() * .25 : 1; mk = Math.random() < .45 ? .1 + Math.random() * .35 : 1 } else if (G.flick > 0) { G.flick -= dt; k = Math.random() < .4 ? .2 : 1; lk = k || .3 }
+                if (G.anomFlick > 0) { G.anomFlick = Math.max(0, G.anomFlick - dt); k = Math.random() < .52 ? .04 + Math.random() * .14 : (Math.random() < .25 ? .28 : .52); lk = Math.random() < .55 ? .02 + Math.random() * .12 : .42; mk = Math.random() < .48 ? .08 + Math.random() * .25 : .85 } else if (G.flick > 0) { G.flick -= dt; k = Math.random() < .4 ? .2 : 1; lk = k || .3 }
             }
+            const anomRed = !!(G && G.anomFlick > 0 && playing());
             telHandset.position.y = phoneLift > 0 ? .125 : .095 + (G && G.ringing > 0 ? Math.abs(Math.sin(t * 36)) * .012 : 0); telHandset.rotation.z = phoneLift > 0 ? .25 : (G && G.ringing > 0 ? Math.sin(t * 44) * .06 : 0);
             const flickering = (playing() || (G && G.scare)) && (G.anomFlick > 0 || G.flick > 0); syncSfx(flickerSfx, flickering, vol * 1.8);
             syncSfx(walkSteps, playing() && pWalk, vol * .95);
@@ -1024,7 +1025,12 @@
             syncSfx(guestSteps, playing() && gWalk, vol * (G && G.exit ? .65 : 1.1) * Math.max(.25, 1.35 - gDist * .07));
             tv(t); handL.visible = handR.visible = !!playing();
             open += ((G && G.open ? 1 : 0) - open) * Math.min(1, dt * 3); doors[0].rotation.y = -1.6 * open; doors[1].rotation.y = 1.6 * open;
-            const dim = late ? .88 : 1, fl = G ? (G.flash || 0) : 0; cam.rotation.set(pit + shakeX, yaw + shakeY, 0); ceil.intensity = 1.25 * k * dim; fill.intensity = .55 * k * dim; wl.intensity = .55 * k * dim; hemi.intensity = .45 * (.35 + .65 * k) * dim; hallLights.forEach(l => l.intensity = .8 * k * (late ? .45 : 1)); extMoon.intensity = .95 + fl * 2.8; moon.intensity = 1 + fl * 1.8; ceilGlow.material.opacity = k; ceilBulb.material.color.setHex(0xfff1c8).multiplyScalar(.2 + .8 * k); lamp.intensity = lk; lampGlow.material.opacity = lk; sm.material.color.setScalar(mk); ren.render(sc, cam); requestAnimationFrame(loop)
+            const dim = (late ? .88 : 1) * (anomRed ? .72 : 1), fl = G ? (G.flash || 0) : 0; cam.rotation.set(pit + shakeX, yaw + shakeY, 0);
+            sc.fog.color.setHex(anomRed ? 0x180203 : 0x060910); ceil.color.setHex(anomRed ? 0xff1812 : 0xffe2ac); fill.color.setHex(anomRed ? 0xb00a08 : 0xffd2a0); wl.color.setHex(anomRed ? 0xff1a12 : 0xffc890); lamp.color.setHex(anomRed ? 0xff1a12 : 0xffb45e);
+            hemi.color.setHex(anomRed ? 0x3d0608 : 0x6a7488); hemi.groundColor.setHex(anomRed ? 0x180202 : 0x2a1408);
+            ceil.intensity = 1.25 * k * dim; fill.intensity = .55 * k * dim; wl.intensity = .55 * k * dim; hemi.intensity = .45 * (.35 + .65 * k) * dim;
+            hallLights.forEach(l => { l.color.setHex(anomRed ? 0xff1812 : 0xffbe78); l.intensity = .8 * k * (late ? .45 : 1) * (anomRed ? .65 : 1) });
+            extMoon.intensity = .95 + fl * 2.8; moon.intensity = 1 + fl * 1.8; ceilGlow.material.color.setHex(anomRed ? 0xff1810 : 0xffffff); ceilGlow.material.opacity = k; ceilBulb.material.color.setHex(anomRed ? 0xff2016 : 0xfff1c8).multiplyScalar(.15 + .85 * k); lamp.intensity = lk; lampGlow.material.color.setHex(anomRed ? 0xff1810 : 0xffffff); lampGlow.material.opacity = lk; sm.material.color.setScalar(mk); ren.render(sc, cam); requestAnimationFrame(loop)
         }
         computer("HOTEL VESPER\nREADY"); hold(null);
         const playMenuMusic = () => { if (!G) { winPlay.setLoop(true); winPlay.start(.8) } if (twWant) setTwAudio(true) };
